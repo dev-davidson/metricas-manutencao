@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCM Dashboard - Métricas de Manutenção</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://unpkg.com/jspdf-autotable@3.8.3/dist/jspdf.plugin.autotable.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="tela-login" class="login-container">
+  <div class="login-card">
+    <div class="login-icon">
+      <i class="fas fa-chart-line"></i>
+    </div>
+    <h2>PCM 4.0 Dashboard</h2>
+    <p class="login-subtitle">Métricas de Manutenção</p>
+    
+    <div class="login-form">
+      <div class="input-group-login">
+        <i class="fas fa-user"></i>
+        <input type="text" id="login-usuario" placeholder="Seu nome" autocomplete="off">
+      </div>
+      
+      <div class="input-group-login">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="login-senha" placeholder="Senha" autocomplete="off">
+      </div>
+      
+      <button onclick="fazerLogin()" class="btn-login">
+        <i class="fas fa-sign-in-alt"></i> Entrar
+      </button>
+      
+      <div id="login-erro" class="login-erro"></div>
+    </div>
+    
+    <div class="login-footer">
+      <small>Acesso restrito - Senha: 12345</small>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PRINCIPAL -->
+<div id="dashboard-principal" class="dashboard-container" style="display: none;">
+  <!-- MENU LATERAL -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <i class="fas fa-tachometer-alt"></i>
+      <span>PCM 4.0</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="metricas">
+        <i class="fas fa-calculator"></i>
+        <span>Calculadora</span>
+      </a>
+      <a href="#" class="nav-item" data-page="anotacoes">
+        <i class="fas fa-sticky-note"></i>
+        <span>Anotações</span>
+      </a>
+      <a href="#" class="nav-item" data-page="historico">
+        <i class="fas fa-history"></i>
+        <span>Histórico</span>
+      </a>
+      <a href="#" class="nav-item" data-page="config">
+        <i class="fas fa-sliders-h"></i>
+        <span>Configurações</span>
+      </a>
+      <a href="#" class="nav-item" data-page="documentacao">
+        <i class="fas fa-book-open"></i>
+        <span>Documentação</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button id="btn-sair" class="btn-theme">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Sair</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="main-content">
+    <header class="main-header">
+      <button class="menu-toggle" id="menuToggle">
+        <i class="fas fa-bars"></i>
+      </button>
+      <h1>Métricas de Manutenção</h1>
+      <div class="header-actions">
+        <span class="user-name" id="nome-usuario-header">Usuário</span>
+        <i class="fas fa-user-circle fa-2x"></i>
+      </div>
+    </header>
+
+    <div class="pages">
+      <!-- Página Dashboard com gráficos modernos -->
+      <div id="page-dashboard" class="page active">
+        <!-- Cards de resumo -->
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chart-simple"></i></div>
+            <div class="stat-info">
+              <h3>--</h3>
+              <p>MTBF (min)</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div class="stat-info">
+              <h3>--</h3>
+              <p>MTTR (min)</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-percent"></i></div>
+            <div class="stat-info">
+              <h3>--</h3>
+              <p>Disponibilidade</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="stat-info">
+              <h3>--</h3>
+              <p>Confiabilidade</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TREEMAP - Hierarquia de indicadores -->
+        <div class="treemap-container">
+          <div class="chart-header">
+            <h3><i class="fas fa-chart-simple"></i> Indicadores (Treemap)</h3>
+            <p>Hierarquia visual dos indicadores - tamanho proporcional ao valor</p>
+          </div>
+          <div id="treemap-container"></div>
+        </div>
+
+        <!-- GAUGE + WATERFALL em linha -->
+        <div class="chart-row">
+          <div class="chart-col">
+            <div class="gauge-container">
+              <div class="chart-header">
+                <h3><i class="fas fa-tachometer-alt"></i> Disponibilidade - Gauge</h3>
+                <p>Meta: 85%</p>
+              </div>
+              <div id="gauge-container"></div>
+            </div>
+          </div>
+          <div class="chart-col">
+            <div class="waterfall-container">
+              <div class="chart-header">
+                <h3><i class="fas fa-chart-line"></i> Evolução (Waterfall)</h3>
+                <p>Variação da Disponibilidade nos últimos cálculos</p>
+              </div>
+              <div id="waterfall-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Últimos cálculos -->
+        <div class="recent-history">
+          <div class="section-header">
+            <h3><i class="fas fa-history"></i> Últimos Cálculos</h3>
+            <button class="btn-sm btn-outline" id="verTodosBtn">Ver Todos</button>
+          </div>
+          <div id="recent-list" class="recent-list"></div>
+        </div>
+      </div>
+
+      <!-- Página Calculadora -->
+      <div id="page-metricas" class="page">
+        <form id="formulario">
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-info-circle"></i>
+              <h4>Informações Básicas</h4>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="equipamento">Equipamento:</label>
+                <input type="text" id="equipamento" class="form-control" placeholder="Ex: Prensa Hidráulica">
+              </div>
+              <div class="col-md-6">
+                <label for="data">Data:</label>
+                <input type="date" id="data" class="form-control">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-stopwatch"></i>
+              <h4>Tempo e Falhas</h4>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-chart-line"></i> <strong>MTBF</strong></label>
+                  <label class="mt-2">Tempo de Operação (min):</label>
+                  <input type="number" id="tempo_operacao" class="form-control">
+                  <label class="mt-2">Total de Paradas:</label>
+                  <input type="number" id="falhas_mtbf" class="form-control">
+                  <small class="text-muted mt-2">MTBF = Tempo Operação / Paradas</small>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-tools"></i> <strong>MTTR</strong></label>
+                  <label class="mt-2">Tempo de Reparo (min):</label>
+                  <input type="number" id="tempo_reparo" class="form-control">
+                  <label class="mt-2">Total de Paradas:</label>
+                  <input type="number" id="falhas_mttr" class="form-control">
+                  <small class="text-muted mt-2">MTTR = Tempo Reparo / Paradas</small>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-chart-line"></i> <strong>Confiabilidade</strong></label>
+                  <label class="mt-2">Tempo (t) para Confiabilidade:</label>
+                  <input type="number" step="0.01" id="t" class="form-control">
+                  <small class="text-muted mt-2">Confiabilidade = e^(-t/MTBF) × 100</small>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-chart-bar"></i> <strong>Resultados</strong></label>
+                  <label class="mt-2">MTBF (min):</label>
+                  <input type="number" id="mtbf" class="form-control" readonly>
+                  <label class="mt-2">MTTR (min):</label>
+                  <input type="number" id="mttr" class="form-control" readonly>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-coins"></i>
+              <h4>Custo e Equipamentos</h4>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-dollar-sign"></i> <strong>CPMV</strong></label>
+                  <label class="mt-2">Custo de Manutenção (R$):</label>
+                  <input type="number" step="0.01" id="custo_manutencao" class="form-control">
+                  <label class="mt-2">Valor do Ativo (R$):</label>
+                  <input type="number" step="0.01" id="valor_ativos" class="form-control">
+                  <small class="text-muted mt-2">CPMV = (Custo / Valor Ativo) × 100</small>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-percent"></i> <strong>Disponibilidade</strong></label>
+                  <label class="mt-2">MTBF (min):</label>
+                  <input type="number" step="0.01" id="disp_mtbf" class="form-control" readonly>
+                  <label class="mt-2">MTBF + MTTR (min):</label>
+                  <input type="number" step="0.01" id="disp_mtbf_mttr" class="form-control" readonly>
+                  <small class="text-muted mt-2">Disponibilidade = MTBF / (MTBF+MTTR) × 100</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-clipboard-list"></i>
+              <h4>Programação de OS</h4>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-check-circle"></i> <strong>FMP</strong></label>
+                  <label class="mt-2">Preventiva Realizada:</label>
+                  <input type="number" step="0.01" id="realizado" class="form-control">
+                  <label class="mt-2">Preventiva Programada:</label>
+                  <input type="number" step="0.01" id="programado" class="form-control">
+                  <label class="mt-2">% Cumprimento:</label>
+                  <input type="number" step="0.01" id="total_os" class="form-control" readonly>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-chart-line"></i> <strong>Cumprimento da Programação</strong></label>
+                  <label class="mt-2">HH Serviços Executados:</label>
+                  <input type="number" step="0.01" id="hhExecutada" class="form-control">
+                  <label class="mt-2">HH Serviços Planejados:</label>
+                  <input type="number" step="0.01" id="hhPlanejada" class="form-control">
+                  <label class="mt-2">% Cumprimento:</label>
+                  <input type="number" step="0.01" id="total_prog" class="form-control" readonly>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-hourglass-half"></i>
+              <h4>Backlog</h4>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-database"></i> <strong>Backlog</strong></label>
+                  <label class="mt-2">Carga Horária Total (horas):</label>
+                  <input type="number" step="0.01" id="carga_horaria_os" class="form-control">
+                  <label class="mt-2">Capacidade Disponível (horas):</label>
+                  <input type="number" step="0.01" id="capacidade_horas" class="form-control">
+                  <label class="mt-2">Backlog (semanas):</label>
+                  <input type="number" step="0.01" id="backlog" class="form-control" readonly>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <label><i class="fas fa-exclamation-triangle"></i> <strong>Taxa de Atraso</strong></label>
+                  <label class="mt-2">OS Atrasadas:</label>
+                  <input type="number" step="1" id="os_atrasadas" class="form-control">
+                  <label class="mt-2">Total de OS:</label>
+                  <input type="number" step="1" id="total_os_backlog" class="form-control">
+                  <label class="mt-2">Taxa de Atraso (%):</label>
+                  <input type="number" step="0.01" id="taxa_atraso" class="form-control" readonly>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">
+              <i class="fas fa-pen-alt"></i>
+              <h4>Observações</h4>
+            </div>
+            <textarea id="notas" class="form-control" rows="2" placeholder="Anotações importantes..."></textarea>
+          </div>
+
+          <div class="text-center mt-4">
+            <button type="button" onclick="calcularMetricas()" class="btn btn-primary px-5 py-2">
+              <i class="fas fa-calculator me-2"></i>Calcular
+            </button>
+            <button type="button" onclick="limparFormulario()" class="btn btn-secondary px-5 py-2 ms-2">
+              <i class="fas fa-eraser me-2"></i>Novo Cálculo
+            </button>
+          </div>
+        </form>
+
+        <div id="resultados" class="mt-4"></div>
+        <div id="gerar-pdf" class="text-center mt-3" style="display: none;">
+          <button onclick="gerarPDF()" class="btn btn-success"><i class="fas fa-file-pdf"></i> PDF</button>
+          <button onclick="exportarCSV()" class="btn btn-secondary"><i class="fas fa-file-csv"></i> CSV</button>
+        </div>
+      </div>
+
+      <!-- Página Anotações -->
+      <div id="page-anotacoes" class="page">
+        <div class="anotacoes-container">
+          <div class="anotacoes-header">
+            <h3><i class="fas fa-sticky-note"></i> Bloco de Anotações</h3>
+            <p>Serviços a serem programados / Lembrete de tarefas</p>
+          </div>
+          
+          <div class="calendario-area">
+            <div class="calendario-card">
+              <div class="calendario-header">
+                <i class="fas fa-calendar-alt"></i>
+                <span>Data e Hora Atual</span>
+              </div>
+              <div class="calendario-body">
+                <div class="data-atual" id="data-atual"></div>
+                <div class="hora-atual" id="hora-atual"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="nova-anotacao">
+            <textarea id="nova-anotacao-texto" class="form-control" rows="3" placeholder="Digite aqui o serviço a ser programado..."></textarea>
+            <button onclick="adicionarAnotacao()" class="btn btn-primary mt-2">
+              <i class="fas fa-plus"></i> Adicionar Anotação
+            </button>
+          </div>
+          
+          <div class="lista-anotacoes">
+            <h4><i class="fas fa-list"></i> Minhas Anotações</h4>
+            <div id="anotacoes-list" class="anotacoes-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Página Histórico -->
+      <div id="page-historico" class="page">
+        <div class="filtros-bar">
+          <input type="text" id="filtro-equipamento" class="form-control" placeholder="Filtrar por equipamento">
+          <input type="date" id="filtro-data" class="form-control">
+          <button onclick="exibirHistorico()" class="btn btn-outline-primary"><i class="fas fa-search"></i> Filtrar</button>
+          <button onclick="exportarHistorico()" class="btn btn-outline-secondary"><i class="fas fa-download"></i> Exportar</button>
+          <button onclick="document.getElementById('importar-historico').click()" class="btn btn-outline-secondary"><i class="fas fa-upload"></i> Importar</button>
+          <button onclick="atualizarInformacoes()" class="btn btn-outline-danger"><i class="fas fa-trash"></i> Limpar</button>
+        </div>
+        <input type="file" id="importar-historico" accept=".json" class="d-none">
+        <ul id="lista-historico" class="historico-list"></ul>
+      </div>
+
+      <!-- Página Documentação -->
+      <div id="page-documentacao" class="page">
+        <div class="documentacao-card">
+          <h3><i class="fas fa-book-open"></i> Documentação PCM 4.0</h3>
+          <p>O <strong>PCM (Planejamento e Controle de Manutenção)</strong> é a gestão estratégica das atividades de manutenção industrial. O <strong>PCM 4.0</strong> integra tecnologias digitais (IoT, Big Data, Cloud Computing) para otimizar a confiabilidade e disponibilidade dos ativos.</p>
+          
+          <h4><i class="fas fa-chart-line"></i> Indicadores de Confiabilidade</h4>
+          
+          <div class="metrica-item">
+            <strong>MTBF (Mean Time Between Failures)</strong>
+            <p><strong>Tempo Médio Entre Falhas</strong> – Indica a confiabilidade do equipamento. Quanto maior, melhor.</p>
+            <div class="formula">Fórmula: MTBF = Tempo Total de Operação / Número de Paradas</div>
+            <small>Unidade: minutos (min)</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>MTTR (Mean Time To Repair)</strong>
+            <p><strong>Tempo Médio de Reparo</strong> – Mede a eficiência da equipe de manutenção. Quanto menor, melhor.</p>
+            <div class="formula">Fórmula: MTTR = Tempo Total de Reparo / Número de Paradas</div>
+            <small>Unidade: minutos (min)</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>Confiabilidade (%)</strong>
+            <p>Probabilidade do equipamento operar sem falhas durante um determinado período (t).</p>
+            <div class="formula">Fórmula: R(t) = e^(-t/MTBF) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>Disponibilidade (%)</strong>
+            <p>Tempo que o equipamento está apto para produção. Meta recomendada: > 85%.</p>
+            <div class="formula">Fórmula: D = MTBF / (MTBF + MTTR) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <h4><i class="fas fa-coins"></i> Indicadores de Custo e Eficiência</h4>
+          
+          <div class="metrica-item">
+            <strong>CPMV (Custo de Manutenção sobre Valor do Ativo)</strong>
+            <p>Indica o quanto se gasta de manutenção em relação ao valor do equipamento.</p>
+            <div class="formula">Fórmula: CPMV = (Custo Manutenção / Valor Ativo) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>FMP (Fator de Manutenção Preventiva)</strong>
+            <p>Percentual de manutenções preventivas realizadas em relação ao programado.</p>
+            <div class="formula">Fórmula: FMP = (Preventivas Realizadas / Preventivas Programadas) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>Cumprimento da Programação (%)</strong>
+            <p>Mede a execução das horas de serviço planejadas.</p>
+            <div class="formula">Fórmula: Cumprimento = (HH Executadas / HH Planejadas) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <h4><i class="fas fa-hourglass-half"></i> Indicadores de Backlog</h4>
+          
+          <div class="metrica-item">
+            <strong>Backlog (semanas)</strong>
+            <p>Indica quantas semanas de trabalho estão pendentes. Ideal: entre 2 e 4 semanas.</p>
+            <div class="formula">Fórmula: Backlog = Carga Horária Total / Capacidade Semanal</div>
+            <small>Unidade: semanas</small>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>Taxa de Atraso (%)</strong>
+            <p>Percentual de Ordens de Serviço em atraso.</p>
+            <div class="formula">Fórmula: Taxa Atraso = (OS Atrasadas / Total de OS) × 100</div>
+            <small>Unidade: porcentagem (%)</small>
+          </div>
+          
+          <h4><i class="fas fa-chart-simple"></i> Como interpretar os gráficos</h4>
+          
+          <div class="metrica-item">
+            <strong>📊 Treemap (Mapa de Árvore)</strong>
+            <p>Mostra a hierarquia dos indicadores. O tamanho do bloco é proporcional ao valor da métrica. Cores diferentes representam categorias (Confiabilidade, Eficiência, Custos, Backlog).</p>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>🎯 Gauge (Medidor)</strong>
+            <p>Exibe a Disponibilidade atual comparada com a meta de 85%. O ponteiro verde indica meta atingida; laranja indica abaixo da meta.</p>
+          </div>
+          
+          <div class="metrica-item">
+            <strong>📉 Waterfall (Gráfico de Cascata)</strong>
+            <p>Mostra a evolução da Disponibilidade ao longo dos últimos cálculos. Barras verdes = melhoria; barras vermelhas = queda.</p>
+          </div>
+          
+          <h4><i class="fas fa-lightbulb"></i> Dicas de uso</h4>
+          <ul style="color: #94a3b8; padding-left: 20px; margin-bottom: 16px;">
+            <li>Registre os dados de cada equipamento separadamente</li>
+            <li>Use o bloco de anotações para programar serviços pendentes</li>
+            <li>Acompanhe a evolução da Disponibilidade no gráfico Waterfall</li>
+            <li>Exporte relatórios em PDF para apresentar à gestão</li>
+            <li>Meta de Disponibilidade recomendada: acima de 85%</li>
+          </ul>
+          
+          <p style="font-size: 0.8rem; color: #64748b; margin-top: 16px; padding-top: 16px; border-top: 1px solid #334155;">
+            <i class="fas fa-info-circle"></i> PCM 4.0 Dashboard - Ferramenta de apoio à decisão para manutenção industrial.
+            Desenvolvido por Davidson.
+          </p>
+        </div>
+      </div>
+
+      <!-- Página Configurações -->
+      <div id="page-config" class="page">
+        <div class="config-card">
+          <h3><i class="fas fa-user-circle"></i> Usuário Atual</h3>
+          <p><strong id="config-nome-usuario"></strong></p>
+          <hr>
+          <h3><i class="fas fa-database"></i> Gerenciamento de Dados</h3>
+          <p>Total de registros no histórico: <strong id="total-registros">0</strong></p>
+          <button onclick="exportarHistorico()" class="btn btn-primary w-100">Exportar todos os dados</button>
+          <button onclick="atualizarInformacoes()" class="btn btn-danger w-100 mt-2">Limpar todo o histórico</button>
+          <hr>
+          <h3><i class="fas fa-sticky-note"></i> Anotações</h3>
+          <p>Total de anotações: <strong id="total-anotacoes">0</strong></p>
+          <button onclick="limparTodasAnotacoes()" class="btn btn-danger w-100">Limpar todas as anotações</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
